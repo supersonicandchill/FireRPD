@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FireMind — RPD Training System</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --bg2: #141418;
+    --bg3: #1c1c22;
+    --bg4: #242430;
+    --card: #1a1a21;
+    --border: #2a2a36;
+    --border2: #333344;
+    --red: #e63946;
+    --orange: #f4831f;
+    --amber: #f4a623;
+    --yellow: #ffd166;
+    --teal: #2ec4b6;
+    --text: #e8e8f0;
+    --text2: #a0a0b8;
+    --text3: #6a6a80;
+    --success: #2ec47a;
+    --danger: #e63946;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.5);
+    --glow-red: 0 0 20px rgba(230,57,70,0.25);
+    --glow-orange: 0 0 20px rgba(244,131,31,0.25);
+    --transition: 0.2s ease;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── BACKGROUND TEXTURE ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 60% at 20% -10%, rgba(230,57,70,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 110%, rgba(244,131,31,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── LAYOUT ── */
+  #app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── TOP NAV ── */
+  header {
+    background: rgba(13,13,15,0.95);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 0 20px;
+  }
+
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 60px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    flex-shrink: 0;
+  }
+
+  .logo span { font-size: 11px; font-family: 'Barlow', sans-serif; font-weight: 600; letter-spacing: 3px; color: var(--text3); display: block; margin-top: -6px; -webkit-text-fill-color: var(--text3); }
+
+  nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
+
+  nav button {
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color var(--transition), background var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  nav button:hover { color: var(--text); background: var(--bg3); }
+  nav button.active { color: var(--orange); background: rgba(244,131,31,0.1); }
+
+  nav button .nav-icon { font-size: 15px; }
+
+  /* ── MAIN ── */
+  main { flex: 1; max-width: 1100px; margin: 0 auto; width: 100%; padding: 28px 20px 60px; }
+
+  /* ── TABS ── */
+  .tab-panel { display: none; animation: fadeIn 0.25s ease; }
+  .tab-panel.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+
+  .card-sm { padding: 16px; }
+
+  .card-accent-red { border-top: 3px solid var(--red); }
+  .card-accent-orange { border-top: 3px solid var(--orange); }
+  .card-accent-amber { border-top: 3px solid var(--amber); }
+  .card-accent-teal { border-top: 3px solid var(--teal); }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  @media (max-width: 700px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  }
+
+  /* ── TYPOGRAPHY ── */
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .section-sub { color: var(--text3); font-size: 13px; letter-spacing: 0.5px; margin-bottom: 24px; }
+
+  .card-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 12px;
+  }
+
+  .label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 22px;
+    border-radius: var(--radius-sm);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border: none;
+    cursor: pointer;
+    transition: all var(--transition);
+    white-space: nowrap;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .btn-primary { background: linear-gradient(135deg, var(--red), var(--orange)); color: #fff; box-shadow: 0 2px 12px rgba(230,57,70,0.3); }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(230,57,70,0.4); }
+
+  .btn-secondary { background: var(--bg4); color: var(--text); border: 1px solid var(--border2); }
+  .btn-secondary:hover { background: var(--bg3); border-color: var(--orange); color: var(--orange); }
+
+  .btn-ghost { background: transparent; color: var(--text3); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+
+  .btn-success { background: var(--success); color: #000; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-amber { background: var(--amber); color: #000; }
+  .btn-teal { background: var(--teal); color: #000; }
+
+  .btn-sm { padding: 7px 14px; font-size: 12px; }
+  .btn-lg { padding: 14px 32px; font-size: 16px; }
+  .btn-full { width: 100%; }
+
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ── INPUTS ── */
+  input[type="text"], input[type="number"], textarea, select {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    width: 100%;
+    transition: border-color var(--transition), box-shadow var(--transition);
+    outline: none;
+    resize: vertical;
+  }
+
+  input[type="text"]:focus, input[type="number"]:focus, textarea:focus, select:focus {
+    border-color: var(--orange);
+    box-shadow: 0 0 0 3px rgba(244,131,31,0.12);
+  }
+
+  .form-group { margin-bottom: 16px; }
+
+  /* ── CHIPS ── */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    color: var(--text2);
+  }
+
+  .chip-red { background: rgba(230,57,70,0.15); border-color: rgba(230,57,70,0.3); color: var(--red); }
+  .chip-orange { background: rgba(244,131,31,0.15); border-color: rgba(244,131,31,0.3); color: var(--orange); }
+  .chip-teal { background: rgba(46,196,182,0.15); border-color: rgba(46,196,182,0.3); color: var(--teal); }
+  .chip-green { background: rgba(46,196,122,0.15); border-color: rgba(46,196,122,0.3); color: var(--success); }
+
+  .chips-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+
+  /* ── STAT BLOCKS ── */
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 44px;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--orange), var(--red));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .stat-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-top: 4px; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-track {
+    background: var(--bg4);
+    border-radius: 100px;
+    height: 8px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, var(--red), var(--orange));
+    transition: width 0.6s ease;
+  }
+
+  /* ── SCENARIO CARDS ── */
+  .scenario-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    cursor: pointer;
+    transition: all var(--transition);
+    border-left: 4px solid transparent;
+  }
+
+  .scenario-card:hover {
+    border-color: var(--border2);
+    border-left-color: var(--orange);
+    transform: translateX(4px);
+    box-shadow: var(--shadow);
+  }
+
+  .scenario-card h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .scenario-card p { color: var(--text3); font-size: 13px; line-height: 1.5; }
+
+  /* ── RPD CYCLE ── */
+  .rpd-step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .rpd-step-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .rpd-step-num {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .rpd-step-title { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--orange); }
+  .rpd-step-desc { font-size: 12px; color: var(--text3); }
+
+  /* ── PATTERN OPTIONS ── */
+  .pattern-option {
+    background: var(--bg3);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: all var(--transition);
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: var(--text2);
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+
+  .pattern-option:hover { border-color: var(--orange); color: var(--text); background: rgba(244,131,31,0.08); }
+  .pattern-option.selected { border-color: var(--orange); background: rgba(244,131,31,0.12); color: var(--orange); }
+
+  /* ── OUTCOME ── */
+  .outcome-card {
+    background: var(--bg3);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 12px;
+    border-left: 4px solid var(--border);
+  }
+
+  .outcome-match { border-left-color: var(--success); }
+  .outcome-miss { border-left-color: var(--danger); }
+  .outcome-partial { border-left-color: var(--amber); }
+
+  .score-ring {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: conic-gradient(var(--orange) 0%, var(--red) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin: 0 auto 16px;
+  }
+
+  .score-ring::before {
+    content: '';
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: var(--bg3);
+    position: absolute;
+  }
+
+  .score-ring-value {
+    position: relative;
+    z-index: 1;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    color: var(--orange);
+  }
+
+  /* ── FLASHCARD ── */
+  .flashcard-container {
+    perspective: 1000px;
+    cursor: pointer;
+    margin: 0 auto 24px;
+    max-width: 600px;
+  }
+
+  .flashcard-inner {
+    width: 100%;
+    min-height: 220px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .flashcard-inner.flipped { transform: rotateY(180deg); }
+
+  .flashcard-front, .flashcard-back {
+    position: absolute;
+    width: 100%;
+    min-height: 220px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    text-align: center;
+  }
+
+  .flashcard-front {
+    background: linear-gradient(135deg, var(--bg3) 0%, var(--bg4) 100%);
+    border: 1px solid var(--border2);
+    border-top: 3px solid var(--orange);
+  }
+
+  .flashcard-back {
+    background: linear-gradient(135deg, rgba(244,131,31,0.08), rgba(230,57,70,0.08));
+    border: 1px solid rgba(244,131,31,0.25);
+    border-top: 3px solid var(--red);
+    transform: rotateY(180deg);
+  }
+
+  .flashcard-question { font-size: 18px; font-weight: 500; color: var(--text); line-height: 1.5; }
+  .flashcard-answer { font-size: 16px; color: var(--orange); line-height: 1.5; }
+  .flashcard-hint { font-size: 11px; color: var(--text3); margin-top: 8px; letter-spacing: 1px; text-transform: uppercase; }
+
+  .flashcard-controls { display: flex; gap: 12px; justify-content: center; }
+
+  /* ── JOURNAL ── */
+  .journal-entry {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 12px;
+    border-left: 4px solid var(--border2);
+    transition: border-left-color var(--transition);
+  }
+
+  .journal-entry:hover { border-left-color: var(--orange); }
+
+  .journal-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .journal-date { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); }
+  .journal-score-badge {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 100px;
+    background: rgba(244,131,31,0.15);
+    color: var(--orange);
+    border: 1px solid rgba(244,131,31,0.3);
+  }
+
+  .journal-title { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .journal-text { font-size: 14px; color: var(--text2); line-height: 1.6; }
+
+  /* ── DAILY DRILL ── */
+  .daily-drill {
+    background: linear-gradient(135deg, rgba(230,57,70,0.12), rgba(244,131,31,0.08));
+    border: 1px solid rgba(244,131,31,0.2);
+    border-radius: var(--radius);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .daily-drill::before {
+    content: '🔥';
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 60px;
+    opacity: 0.15;
+  }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    z-index: 999;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: all 0.3s ease;
+    max-width: 300px;
+    border-left: 4px solid var(--orange);
+  }
+
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 32px;
+    max-width: 540px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    transform: scale(0.95);
+    transition: transform 0.2s;
+  }
+
+  .modal-overlay.open .modal { transform: scale(1); }
+
+  /* ── UTILITIES ── */
+  .flex { display: flex; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .flex-center { display: flex; align-items: center; justify-content: center; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .gap-16 { gap: 16px; }
+  .mb-8 { margin-bottom: 8px; }
+  .mb-12 { margin-bottom: 12px; }
+  .mb-16 { margin-bottom: 16px; }
+  .mb-24 { margin-bottom: 24px; }
+  .mt-16 { margin-top: 16px; }
+  .text-red { color: var(--red); }
+  .text-orange { color: var(--orange); }
+  .text-green { color: var(--success); }
+  .text-muted { color: var(--text3); }
+  .text-sm { font-size: 13px; }
+  .text-xs { font-size: 11px; }
+  .text-center { text-align: center; }
+  .bold { font-weight: 700; }
+  .hidden { display: none !important; }
+
+  .cue-input-row { display: flex; gap: 8px; }
+  .cue-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: rgba(230,57,70,0.15);
+    border: 1px solid rgba(230,57,70,0.3);
+    border-radius: 100px;
+    font-size: 12px;
+    color: var(--red);
+    margin: 3px;
+  }
+
+  .cue-tag button {
+    background: none;
+    border: none;
+    color: var(--red);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 0;
+    opacity: 0.7;
+  }
+
+  .cue-tag button:hover { opacity: 1; }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text3);
+  }
+
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+  .empty-state p { font-size: 15px; margin-bottom: 16px; }
+
+  /* ── MASTERED LIST ── */
+  .mastered-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: rgba(46,196,122,0.08);
+    border: 1px solid rgba(46,196,122,0.2);
+    border-radius: var(--radius-sm);
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: var(--text2);
+  }
+
+  .mastered-badge { font-size: 11px; color: var(--success); font-weight: 700; letter-spacing: 1px; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-inner">
+      <div class="logo">FireMind<span>RPD Training System</span></div>
+      <nav id="nav">
+        <button class="active" data-tab="dashboard"><span class="nav-icon">⚡</span> Dashboard</button>
+        <button data-tab="rpd"><span class="nav-icon">🎯</span> RPD Simulator</button>
+        <button data-tab="memory"><span class="nav-icon">🧠</span> Memory Forge</button>
+        <button data-tab="journal"><span class="nav-icon">📓</span> Journal</button>
+        <button data-tab="library"><span class="nav-icon">📚</span> Expand Library</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ════════════ DASHBOARD ════════════ -->
+    <div id="tab-dashboard" class="tab-panel active">
+      <div class="section-title">Command Center</div>
+      <div class="section-sub">Your RPD training overview — stay sharp, stay ready.</div>
+
+      <div class="grid-4 mb-24" id="dash-stats"></div>
+
+      <div class="grid-2 mb-24">
+        <div class="daily-drill">
+          <div class="card-title">📅 Daily Drill</div>
+          <div id="daily-drill-text" style="color:var(--text2); font-size:14px; margin-bottom:16px;"></div>
+          <button class="btn btn-primary" onclick="App.quickDrill()">🔥 Run Quick Drill</button>
+        </div>
+        <div class="card card-accent-orange">
+          <div class="card-title">Training Streaks</div>
+          <div id="dash-streaks"></div>
+        </div>
+      </div>
+
+      <div class="card mb-16">
+        <div class="card-title">Recent Journal Entries</div>
+        <div id="dash-recent-journal"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Mastery Progress</div>
+        <div id="dash-mastery"></div>
+      </div>
+    </div>
+
+    <!-- ════════════ RPD SIMULATOR ════════════ -->
+    <div id="tab-rpd" class="tab-panel">
+      <div id="rpd-list-view">
+        <div class="flex-between mb-24">
+          <div>
+            <div class="section-title">RPD Simulator</div>
+            <div class="section-sub">Choose a scenario to begin your Recognition-Primed Decision cycle.</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="App.goTab('library')">+ Add Scenario</button>
+        </div>
+        <div id="scenario-list"></div>
+      </div>
+
+      <div id="rpd-active-view" class="hidden">
+        <div id="rpd-scenario-content"></div>
+      </div>
+
+      <div id="rpd-outcome-view" class="hidden">
+        <div id="rpd-outcome-content"></div>
+      </div>
+    </div>
+
+    <!-- ════════════ MEMORY FORGE ════════════ -->
+    <div id="tab-memory" class="tab-panel">
+      <div class="flex-between mb-24">
+        <div>
+          <div class="section-title">Memory Forge</div>
+          <div class="section-sub">Spaced repetition for fireground cues and patterns.</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="App.openAddCardModal()">+ Add Card</button>
+      </div>
+
+      <div class="grid-2 mb-24">
+        <div class="card card-sm card-accent-red">
+          <div class="stat-value" id="mem-due-count">0</div>
+          <div class="stat-label">Cards Due Today</div>
+        </div>
+        <div class="card card-sm card-accent-teal">
+          <div class="stat-value" id="mem-mastered-count">0</div>
+          <div class="stat-label">Mastered Cards</div>
+        </div>
+      </div>
+
+      <div id="memory-session-area"></div>
+
+      <hr class="divider">
+      <div class="card-title mb-12">Mastered Cards</div>
+      <div id="mastered-list"></div>
+    </div>
+
+    <!-- ════════════ JOURNAL ════════════ -->
+    <div id="tab-journal" class="tab-panel">
+      <div class="flex-between mb-24">
+        <div>
+          <div class="section-title">Decision Journal</div>
+          <div class="section-sub">Your reflections, outcomes, and growth over time.</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="App.openJournalModal()">+ Manual Entry</button>
+      </div>
+      <div id="journal-list"></div>
+    </div>
+
+    <!-- ════════════ EXPAND LIBRARY ════════════ -->
+    <div id="tab-library" class="tab-panel">
+      <div class="section-title">Expand Library</div>
+      <div class="section-sub">Build your personal scenario database for deeper training.</div>
+
+      <div class="grid-2">
+        <div>
+          <div class="card card-accent-red">
+            <div class="card-title">New RPD Scenario</div>
+
+            <div class="form-group">
+              <label class="label">Scenario Title</label>
+              <input type="text" id="lib-title" placeholder="e.g., Vacant Structure Fire — Roof Failure">
+            </div>
+
+            <div class="form-group">
+              <label class="label">Scene Description</label>
+              <textarea id="lib-desc" rows="4" placeholder="Describe what the IC sees upon arrival..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="label">Fireground Cues</label>
+              <div class="cue-input-row">
+                <input type="text" id="lib-cue-input" placeholder="Type a cue, press Enter or Add" onkeydown="if(event.key==='Enter'){event.preventDefault();App.addLibCue();}">
+                <button class="btn btn-ghost btn-sm" onclick="App.addLibCue()">Add</button>
+              </div>
+              <div id="lib-cue-tags" class="mt-16" style="min-height:32px;"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="label">Correct Pattern Recognition</label>
+              <input type="text" id="lib-pattern" placeholder="e.g., Abandoned building — structural compromise">
+            </div>
+
+            <div class="form-group">
+              <label class="label">Expected Best Action</label>
+              <textarea id="lib-action" rows="3" placeholder="What is the correct tactical decision?"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="label">Lessons Learned</label>
+              <textarea id="lib-lessons" rows="3" placeholder="Key takeaways from this scenario..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="label">Distractor Patterns (comma-separated)</label>
+              <input type="text" id="lib-distractors" placeholder="e.g., Working house fire, Industrial blaze">
+            </div>
+
+            <button class="btn btn-primary btn-full" onclick="App.saveScenario()">💾 Save Scenario</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card card-accent-orange mb-16">
+            <div class="card-title">New Memory Card</div>
+            <div class="form-group">
+              <label class="label">Question / Cue</label>
+              <textarea id="card-q" rows="3" placeholder="e.g., What does smoke from the eaves at 3 AM indicate?"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="label">Answer / Correct Response</label>
+              <textarea id="card-a" rows="3" placeholder="e.g., Possible fire in the attic space — check for void space involvement before interior attack."></textarea>
+            </div>
+            <button class="btn btn-primary btn-full" onclick="App.saveCard()">💾 Save Card</button>
+          </div>
+
+          <div class="card card-accent-teal">
+            <div class="card-title">Library Overview</div>
+            <div id="library-overview"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── ADD CARD MODAL ── -->
+<div class="modal-overlay" id="addCardModal">
+  <div class="modal">
+    <div class="card-title mb-16">Add Memory Card</div>
+    <div class="form-group">
+      <label class="label">Question / Cue</label>
+      <textarea id="modal-card-q" rows="3" placeholder="Cue or question..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="label">Answer</label>
+      <textarea id="modal-card-a" rows="3" placeholder="Correct response..."></textarea>
+    </div>
+    <div class="flex gap-12 mt-16">
+      <button class="btn btn-primary" onclick="App.saveCardModal()">Save Card</button>
+      <button class="btn btn-ghost" onclick="App.closeModal('addCardModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── JOURNAL MODAL ── -->
+<div class="modal-overlay" id="journalModal">
+  <div class="modal">
+    <div class="card-title mb-16">New Journal Entry</div>
+    <div class="form-group">
+      <label class="label">Scenario / Incident Name</label>
+      <input type="text" id="jm-title" placeholder="e.g., Apartment fire — Floor 3">
+    </div>
+    <div class="form-group">
+      <label class="label">Reflection</label>
+      <textarea id="jm-text" rows="5" placeholder="What did you recognize? What would you do differently?"></textarea>
+    </div>
+    <div class="flex gap-12 mt-16">
+      <button class="btn btn-primary" onclick="App.saveJournalModal()">Save Entry</button>
+      <button class="btn btn-ghost" onclick="App.closeModal('journalModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST ── -->
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  FIRE MIND — RPD TRAINING SYSTEM
+//  Single-file HTML App | localStorage persistence
+// ═══════════════════════════════════════════════════════
+
+const DEFAULT_SCENARIOS = [
+  {
+    id: 's1',
+    title: 'Vacant Structure — Heavy Smoke',
+    description: 'Dispatch: residential structure fire, unknown if occupied. On arrival: 2-story wood-frame dwelling, all windows boarded, heavy black smoke pushing from all eave vents, no visible flame. Neighbors report building has been vacant 18 months. Time: 0230 hours.',
+    cues: ['Black smoke — all eaves', 'No visible flame', 'Boarded windows', 'Vacant 18 months', '0230 hours', 'Wood-frame construction'],
+    pattern: 'Vacant building — interior structural compromise likely',
+    action: 'Defensive operations. No interior attack. Set up master streams. PAR accountability. Request additional resources. Mark building as compromised.',
+    lessons: 'Vacant structures accumulate debris, hidden hazards, and lose structural integrity rapidly. Black smoke without flame indicates deep-seated fire or smoldering — both dangerous. The 18-month vacancy combined with boarded openings is a red flag for hoarding or structural decay.',
+    distractors: ['Occupied house fire — rescue priority', 'Early-stage attic fire — aggressive interior', 'Commercial storage fire']
+  },
+  {
+    id: 's2',
+    title: 'High-Rise — Floor 22 Activation',
+    description: 'Lobby panel shows activation of sprinkler head and smoke detector on floor 22. Building engineer reports water flow. Elevator lobby CCTV shows light brown smoke visible in hallway. Time: 1445 hours. Building occupied — estimated 200+ occupants in tower.',
+    cues: ['Sprinkler activated', 'Floor 22', 'Smoke in elevator lobby', 'Building occupied', 'Brown smoke — light', 'Water flow confirmed'],
+    pattern: 'Working high-rise fire — elevator lobby involvement',
+    action: 'Recall all elevators to lobby. Attack team via stairwell to fire floor and one floor below. Establish command. Fire attack from standpipe 2 floors below. Coordinate evacuation of fire floor + 2 above. No elevator use by crews.',
+    lessons: 'High-rise fires demand stairwell discipline. Elevators are never used by crews until floors are confirmed clear. Lobby smoke or elevator lobby involvement means the fire has spread into void spaces. The brown/yellow smoke color suggests burning synthetic materials.',
+    distractors: ['False alarm — cooking smoke', 'HVAC malfunction', 'Trash room fire — confined']
+  },
+  {
+    id: 's3',
+    title: 'Residential — Basement Fire with Rescue',
+    description: 'Engine arrives: 1-story ranch-style home, reports of person trapped. Visible fire through basement windows, brown/black smoke pushing from soffit vents and around front door. Neighbor confirms resident may be inside — elderly, mobility limited. Crew has thermal imaging camera.',
+    cues: ['Basement fire visible', 'Brown-black smoke at soffits', 'Possible victim — elderly', 'Smoke at front door level', '1-story ranch', 'TIC available'],
+    pattern: 'Basement fire — life hazard — structural deterioration risk',
+    action: 'Rapid rescue attempt with TIC if survivable conditions exist. Attack line stretched to front door — charged before entry. One crew searches above the fire — no crew beneath fire floor. Second line for backup. Radio command of conditions immediately.',
+    lessons: 'Basement fires threaten the structural floor above — the attack crew\'s platform. TIC use is critical. Rapid rescue with a charged line is justified if conditions suggest survivability. The crew above fire must know they\'re working on a compromised platform and must monitor floor for softness constantly.',
+    distractors: ['House fire — upper floor only', 'Garage fire — vehicle involved', 'Attic fire — no life hazard']
+  }
+];
+
+const DEFAULT_CARDS = [
+  { id: 'c1', q: 'What does black, turbulent smoke pushing from eaves at 0200 indicate?', a: 'Deep-seated fire with significant free-burning in void spaces. High heat release, structural deterioration likely. Suggests offensive tactics are high-risk — consider defensive posture.' },
+  { id: 'c2', q: 'You see smoke "banking down" to the floor in a hallway. What do you do?', a: 'Get low immediately. Banking smoke indicates rapidly deteriorating conditions — backdraft or flashover potential is high. Evaluate conditions before advancing further. Consider withdrawal.' },
+  { id: 'c3', q: 'What are the three survival priorities in a MAYDAY declaration?', a: 'Activate PASS device. Call MAYDAY on radio (unit, location, problem, air, resources needed). Attempt self-rescue to a safe zone. Conserve air until rescue team arrives.' },
+  { id: 'c4', q: 'A door feels hot to the touch. What RPD pattern should you recognize?', a: 'Fire on the other side — possible flashover conditions. Do NOT open the door without a charged line ready. Crouch below door handle. Open slowly, controlling the door. Be ready to close immediately if fire rolls over.' },
+  { id: 'c5', q: 'What is the "flow path" principle and why does it matter?', a: 'Fire moves from high pressure (hot gases) to low pressure (cool air). When doors or windows are opened, a flow path is created. Crews in the flow path are in extreme danger. Control door entry to limit flow path and prevent fire from tracking toward victims or crews.' },
+  { id: 'c6', q: 'What cues indicate a possible backdraft is developing?', a: 'Little or no visible flame. Smoke puffing in and out of openings. Oily, dark brown deposits on windows. Building breathing (smoke pulling back in). High heat without visible fire. Whistling or singing sounds from openings.' },
+  { id: 'c7', q: 'What does "reading smoke" velocity tell you?', a: 'Slow, lazy smoke = low heat, early-stage or smoldering fire. Fast, turbulent smoke = high heat, rapid fire growth, potential flashover. Velocity tells you heat release rate — the faster and more turbulent, the more dangerous the interior conditions.' },
+  { id: 'c8', q: 'When is a transitional attack appropriate?', a: 'When exterior water application would rapidly cool interior without compromising victim survivability. Appropriate when no confirmed victims inside and fire is showing from windows/doors. Reduces flashover risk for entering crews. NOT appropriate when there are confirmed victims near the fire.' }
+];
+
+// ═══════════════ STATE ═══════════════
+const State = {
+  get(key, def) {
+    try {
+      const v = localStorage.getItem('firemind_' + key);
+      return v !== null ? JSON.parse(v) : def;
+    } catch { return def; }
+  },
+  set(key, val) {
+    try { localStorage.setItem('firemind_' + key, JSON.stringify(val)); } catch {}
+  }
+};
+
+// ═══════════════ DATA INIT ═══════════════
+function initData() {
+  if (!State.get('initialized', false)) {
+    State.set('scenarios', DEFAULT_SCENARIOS);
+    State.set('cards', DEFAULT_CARDS.map(c => ({
+      ...c,
+      interval: 1,
+      easeFactor: 2.5,
+      nextReview: today(),
+      lastReview: null,
+      repetitions: 0,
+      mastered: false
+    })));
+    State.set('journal', []);
+    State.set('rpd_scores', []);
+    State.set('streak', { lastDate: null, count: 0 });
+    State.set('initialized', true);
+  }
+}
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// ═══════════════ SM-2 ALGORITHM ═══════════════
+function sm2(card, quality) {
+  // quality: 0=Hard, 3=Good, 5=Perfect
+  let { interval, easeFactor, repetitions } = card;
+  if (quality < 3) {
+    repetitions = 0;
+    interval = 1;
+  } else {
+    if (repetitions === 0) interval = 1;
+    else if (repetitions === 1) interval = 6;
+    else interval = Math.round(interval * easeFactor);
+    repetitions++;
+  }
+  easeFactor = Math.max(1.3, easeFactor + 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
+  const nextDate = new Date();
+  nextDate.setDate(nextDate.getDate() + interval);
+  return {
+    interval,
+    easeFactor,
+    repetitions,
+    nextReview: nextDate.toISOString().slice(0, 10),
+    lastReview: today(),
+    mastered: repetitions >= 4 && interval >= 21
+  };
+}
+
+// ═══════════════ MAIN APP ═══════════════
+const App = {
+  currentTab: 'dashboard',
+  rpdState: null,   // current RPD session
+  libCues: [],      // staging cues for library form
+  memSession: [],   // cards due today in session
+  memSessionIdx: 0, // current card index
+  cardFlipped: false,
+
+  init() {
+    initData();
+    this.updateStreak();
+
+    // Nav
+    document.querySelectorAll('#nav button').forEach(btn => {
+      btn.addEventListener('click', () => this.goTab(btn.dataset.tab));
+    });
+
+    this.renderDashboard();
+    this.renderScenarioList();
+    this.renderMemory();
+    this.renderJournal();
+    this.renderLibraryOverview();
+  },
+
+  goTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    document.querySelector(`#nav button[data-tab="${name}"]`).classList.add('active');
+    this.currentTab = name;
+
+    if (name === 'dashboard') this.renderDashboard();
+    if (name === 'rpd') this.renderScenarioList();
+    if (name === 'memory') this.renderMemory();
+    if (name === 'journal') this.renderJournal();
+    if (name === 'library') this.renderLibraryOverview();
+  },
+
+  // ── STREAK ──
+  updateStreak() {
+    const streak = State.get('streak', { lastDate: null, count: 0 });
+    const t = today();
+    if (streak.lastDate === t) return;
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yStr = yesterday.toISOString().slice(0, 10);
+    if (streak.lastDate === yStr) {
+      streak.count++;
+    } else if (streak.lastDate !== t) {
+      streak.count = 1;
+    }
+    streak.lastDate = t;
+    State.set('streak', streak);
+  },
+
+  // ── DASHBOARD ──
+  renderDashboard() {
+    const scores = State.get('rpd_scores', []);
+    const journal = State.get('journal', []);
+    const cards = State.get('cards', []);
+    const scenarios = State.get('scenarios', []);
+    const streak = State.get('streak', { count: 0 });
+
+    const avgScore = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+    const masteredCards = cards.filter(c => c.mastered).length;
+    const memStrength = cards.length ? Math.round((masteredCards / cards.length) * 100) : 0;
+
+    document.getElementById('dash-stats').innerHTML = `
+      <div class="card card-sm card-accent-red">
+        <div class="stat-value">${avgScore}%</div>
+        <div class="stat-label">RPD Mastery</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${avgScore}%"></div></div>
+      </div>
+      <div class="card card-sm card-accent-orange">
+        <div class="stat-value">${memStrength}%</div>
+        <div class="stat-label">Memory Strength</div>
+        <div class="progress-track"><div class="progress-fill" style="width:${memStrength}%"></div></div>
+      </div>
+      <div class="card card-sm card-accent-amber">
+        <div class="stat-value">${journal.length}</div>
+        <div class="stat-label">Journal Entries</div>
+      </div>
+      <div class="card card-sm card-accent-teal">
+        <div class="stat-value">${scenarios.length}</div>
+        <div class="stat-label">Scenarios Loaded</div>
+      </div>
+    `;
+
+    const dueCards = cards.filter(c => !c.mastered && c.nextReview <= today());
+    const randomScenario = scenarios[Math.floor(Math.random() * scenarios.length)];
+    document.getElementById('daily-drill-text').innerHTML = `
+      <strong style="color:var(--orange)">${dueCards.length} memory cards due</strong> — 
+      Quick scenario: <em>${randomScenario ? randomScenario.title : 'none yet'}</em>
+    `;
+
+    document.getElementById('dash-streaks').innerHTML = `
+      <div style="display:flex; gap:24px; align-items:center;">
+        <div>
+          <div class="stat-value" style="font-size:36px;">${streak.count}</div>
+          <div class="stat-label">Day Streak 🔥</div>
+        </div>
+        <div>
+          <div style="font-size:13px; color:var(--text3); margin-bottom:4px;">Scenarios completed</div>
+          <div style="font-size:22px; font-family:'Bebas Neue'; color:var(--amber)">${scores.length}</div>
+          <div style="font-size:13px; color:var(--text3); margin-top:8px; margin-bottom:4px;">Cards reviewed</div>
+          <div style="font-size:22px; font-family:'Bebas Neue'; color:var(--teal)">${cards.filter(c => c.lastReview).length}</div>
+        </div>
+      </div>
+    `;
+
+    const recentJ = journal.slice(-3).reverse();
+    document.getElementById('dash-recent-journal').innerHTML = recentJ.length ? recentJ.map(e => `
+      <div style="padding:10px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-weight:600; font-size:14px;">${e.title}</div>
+          <div style="font-size:12px; color:var(--text3);">${formatDate(e.date)}</div>
+        </div>
+        ${e.score !== undefined ? `<div class="chip chip-orange">RPD ${e.score}%</div>` : ''}
+      </div>
+    `).join('') : '<div class="text-muted text-sm">No entries yet. Complete a scenario to get started.</div>';
+
+    const mastPct = Math.round((scores.filter(s => s >= 75).length / Math.max(scores.length, 1)) * 100);
+    document.getElementById('dash-mastery').innerHTML = `
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <div class="flex-between mb-8">
+            <span class="text-sm">Pattern Recognition</span>
+            <span class="text-sm text-orange">${avgScore}%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${avgScore}%"></div></div>
+        </div>
+        <div>
+          <div class="flex-between mb-8">
+            <span class="text-sm">Memory Forge Completion</span>
+            <span class="text-sm text-orange">${memStrength}%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${memStrength}%"></div></div>
+        </div>
+        <div>
+          <div class="flex-between mb-8">
+            <span class="text-sm">High-Score Rate (≥75%)</span>
+            <span class="text-sm text-orange">${mastPct}%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${mastPct}%"></div></div>
+        </div>
+      </div>
+    `;
+  },
+
+  quickDrill() {
+    const scenarios = State.get('scenarios', []);
+    if (!scenarios.length) { this.toast('No scenarios available!'); return; }
+    const s = scenarios[Math.floor(Math.random() * scenarios.length)];
+    this.goTab('rpd');
+    this.startScenario(s);
+  },
+
+  // ── SCENARIO LIST ──
+  renderScenarioList() {
+    const scenarios = State.get('scenarios', []);
+    const scores = State.get('rpd_scores', []);
+
+    // Reset views
+    document.getElementById('rpd-list-view').classList.remove('hidden');
+    document.getElementById('rpd-active-view').classList.add('hidden');
+    document.getElementById('rpd-outcome-view').classList.add('hidden');
+
+    if (!scenarios.length) {
+      document.getElementById('scenario-list').innerHTML = `
+        <div class="empty-state">
+          <div class="icon">🎯</div>
+          <p>No scenarios yet. Add your first one in the Expand Library tab.</p>
+          <button class="btn btn-primary btn-sm" onclick="App.goTab('library')">Add Scenario</button>
+        </div>
+      `;
+      return;
+    }
+
+    document.getElementById('scenario-list').innerHTML = scenarios.map((s, i) => `
+      <div class="scenario-card mb-12" onclick="App.startScenario(${JSON.stringify(s).replace(/"/g, '&quot;')})">
+        <div class="flex-between mb-8">
+          <h3>${s.title}</h3>
+          <span class="chip chip-orange">${s.cues.length} cues</span>
+        </div>
+        <p class="mb-12">${s.description.slice(0, 140)}${s.description.length > 140 ? '...' : ''}</p>
+        <div class="chips-row">
+          ${s.cues.slice(0, 4).map(c => `<span class="chip chip-red">${c}</span>`).join('')}
+          ${s.cues.length > 4 ? `<span class="chip">+${s.cues.length - 4} more</span>` : ''}
+        </div>
+      </div>
+    `).join('');
+  },
+
+  // ── START RPD SCENARIO ──
+  startScenario(s) {
+    this.rpdState = {
+      scenario: s,
+      step: 1,
+      selectedPattern: null,
+      simulation: '',
+      action: ''
+    };
+
+    document.getElementById('rpd-list-view').classList.add('hidden');
+    document.getElementById('rpd-active-view').classList.remove('hidden');
+    document.getElementById('rpd-outcome-view').classList.add('hidden');
+
+    this.renderRPDStep();
+  },
+
+  renderRPDStep() {
+    const { scenario, step } = this.rpdState;
+
+    // Build pattern choices
+    const allPatterns = [scenario.pattern, ...(scenario.distractors || [])].sort(() => Math.random() - 0.5);
+
+    const html = `
+      <div class="flex-between mb-24">
+        <div>
+          <div class="section-title">${scenario.title}</div>
+          <div class="section-sub">RPD Cycle — Walk through all three steps before submitting.</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="App.renderScenarioList()">← Back</button>
+      </div>
+
+      <!-- SCENE -->
+      <div class="card mb-16" style="border-left:4px solid var(--red);">
+        <div class="card-title" style="color:var(--red);">🚒 Incident Scene</div>
+        <p style="color:var(--text2); line-height:1.7; margin-bottom:12px;">${scenario.description}</p>
+        <div class="chips-row">
+          ${scenario.cues.map(c => `<span class="chip chip-red">⚠ ${c}</span>`).join('')}
+        </div>
+      </div>
+
+      <!-- STEP 1: RECOGNITION -->
+      <div class="rpd-step">
+        <div class="rpd-step-header">
+          <div class="rpd-step-num">1</div>
+          <div>
+            <div class="rpd-step-title">Recognition</div>
+            <div class="rpd-step-desc">What pattern do you recognize from these cues?</div>
+          </div>
+        </div>
+        ${allPatterns.map((p, i) => `
+          <button class="pattern-option" id="pat-${i}" onclick="App.selectPattern('${p.replace(/'/g, "\\'")}', ${i})">
+            ${p}
+          </button>
+        `).join('')}
+        <div id="pattern-selected-display" class="hidden" style="margin-top:8px; font-size:13px; color:var(--teal);">
+          ✓ Selected: <strong id="pattern-selected-text"></strong>
+        </div>
+      </div>
+
+      <!-- STEP 2: MENTAL SIMULATION -->
+      <div class="rpd-step">
+        <div class="rpd-step-header">
+          <div class="rpd-step-num">2</div>
+          <div>
+            <div class="rpd-step-title">Mental Simulation</div>
+            <div class="rpd-step-desc">If your pattern recognition is correct, what will happen next?</div>
+          </div>
+        </div>
+        <textarea id="rpd-simulation" rows="3" placeholder="Walk through the scenario in your mind — what does the fire do next? What hazards emerge?" style="width:100%"></textarea>
+      </div>
+
+      <!-- STEP 3: DECISION -->
+      <div class="rpd-step">
+        <div class="rpd-step-header">
+          <div class="rpd-step-num">3</div>
+          <div>
+            <div class="rpd-step-title">Decision</div>
+            <div class="rpd-step-desc">What tactical action do you take right now?</div>
+          </div>
+        </div>
+        <textarea id="rpd-action" rows="3" placeholder="State your command decision — be specific (attack, defensive, rescue, positioning, resources...)." style="width:100%"></textarea>
+      </div>
+
+      <div class="flex gap-12 mt-16">
+        <button class="btn btn-primary btn-lg" onclick="App.submitRPD()">🔥 Submit Decision</button>
+        <button class="btn btn-ghost" onclick="App.renderScenarioList()">Cancel</button>
+      </div>
+    `;
+
+    document.getElementById('rpd-scenario-content').innerHTML = html;
+  },
+
+  selectPattern(pattern, idx) {
+    this.rpdState.selectedPattern = pattern;
+    document.querySelectorAll('.pattern-option').forEach(el => el.classList.remove('selected'));
+    document.getElementById('pat-' + idx).classList.add('selected');
+    document.getElementById('pattern-selected-display').classList.remove('hidden');
+    document.getElementById('pattern-selected-text').textContent = pattern;
+  },
+
+  submitRPD() {
+    const sim = document.getElementById('rpd-simulation').value.trim();
+    const action = document.getElementById('rpd-action').value.trim();
+
+    if (!this.rpdState.selectedPattern) { this.toast('Please select a pattern first.'); return; }
+    if (!sim) { this.toast('Please complete the Mental Simulation step.'); return; }
+    if (!action) { this.toast('Please state your tactical decision.'); return; }
+
+    this.rpdState.simulation = sim;
+    this.rpdState.action = action;
+
+    const score = this.calcScore();
+    this.saveRPDResult(score);
+    this.renderOutcome(score);
+  },
+
+  calcScore() {
+    const { scenario, selectedPattern, action } = this.rpdState;
+    let score = 0;
+
+    // Pattern match: 50 points
+    if (selectedPattern.toLowerCase() === scenario.pattern.toLowerCase()) {
+      score += 50;
+    } else {
+      // partial: check for keyword overlap
+      const pWords = scenario.pattern.toLowerCase().split(' ');
+      const sWords = selectedPattern.toLowerCase().split(' ');
+      const overlap = pWords.filter(w => w.length > 3 && sWords.includes(w)).length;
+      score += Math.min(25, overlap * 8);
+    }
+
+    // Action quality: 50 points — keyword matching heuristic
+    const actionWords = scenario.action.toLowerCase().split(/\s+/);
+    const userWords = action.toLowerCase().split(/\s+/);
+    const keyTerms = actionWords.filter(w => w.length > 4);
+    const matches = keyTerms.filter(w => userWords.some(uw => uw.includes(w.slice(0, 5)))).length;
+    const actionScore = Math.min(50, Math.round((matches / Math.max(keyTerms.length, 1)) * 50) + (action.length > 40 ? 10 : 0));
+    score += actionScore;
+
+    return Math.min(100, score);
+  },
+
+  saveRPDResult(score) {
+    const { scenario, simulation, action, selectedPattern } = this.rpdState;
+    const scores = State.get('rpd_scores', []);
+    scores.push(score);
+    State.set('rpd_scores', scores);
+
+    const journal = State.get('journal', []);
+    journal.push({
+      id: 'j' + Date.now(),
+      date: today(),
+      title: scenario.title,
+      text: `Pattern recognized: "${selectedPattern}"\n\nMental simulation: ${simulation}\n\nDecision: ${action}`,
+      score
+    });
+    State.set('journal', journal);
+  },
+
+  renderOutcome(score) {
+    document.getElementById('rpd-active-view').classList.add('hidden');
+    document.getElementById('rpd-outcome-view').classList.remove('hidden');
+
+    const { scenario, selectedPattern, simulation, action } = this.rpdState;
+    const patternMatch = selectedPattern.toLowerCase() === scenario.pattern.toLowerCase();
+    const scoreColor = score >= 75 ? 'var(--success)' : score >= 50 ? 'var(--amber)' : 'var(--danger)';
+    const scoreLabel = score >= 75 ? '🏆 Strong Decision' : score >= 50 ? '⚠️ Developing' : '🔴 Needs Work';
+
+    // Score ring via CSS conic
+    const deg = Math.round(score / 100 * 360);
+
+    document.getElementById('rpd-outcome-content').innerHTML = `
+      <div class="flex-between mb-24">
+        <div>
+          <div class="section-title">Outcome Review</div>
+          <div class="section-sub">${scenario.title}</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="App.renderScenarioList()">← Back to Scenarios</button>
+      </div>
+
+      <div class="card mb-16" style="text-align:center; padding:32px;">
+        <div style="
+          width:110px; height:110px; border-radius:50%;
+          background: conic-gradient(${scoreColor} ${deg}deg, var(--bg4) ${deg}deg);
+          display:flex; align-items:center; justify-content:center;
+          margin:0 auto 16px; position:relative;
+        ">
+          <div style="width:82px;height:82px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;flex-direction:column;">
+            <span style="font-family:'Bebas Neue';font-size:30px;color:${scoreColor}">${score}</span>
+            <span style="font-size:10px;color:var(--text3);letter-spacing:1px;">RPD SCORE</span>
+          </div>
+        </div>
+        <div style="font-family:'Barlow Condensed';font-size:18px;font-weight:700;color:${scoreColor}">${scoreLabel}</div>
+      </div>
+
+      <div class="grid-2 mb-16">
+        <div class="outcome-card ${patternMatch ? 'outcome-match' : 'outcome-miss'}">
+          <div class="label">Your Pattern</div>
+          <div style="font-size:15px; color:var(--text); font-weight:500;">${selectedPattern}</div>
+          <div style="margin-top:8px; font-size:12px; color:${patternMatch ? 'var(--success)' : 'var(--danger)'}">
+            ${patternMatch ? '✓ Correct match' : '✗ Missed'}
+          </div>
+        </div>
+        <div class="outcome-card outcome-match">
+          <div class="label">Correct Pattern</div>
+          <div style="font-size:15px; color:var(--text); font-weight:500;">${scenario.pattern}</div>
+          <div style="margin-top:8px; font-size:12px; color:var(--success)">✓ Doctrine answer</div>
+        </div>
+      </div>
+
+      <div class="card mb-16">
+        <div class="card-title">Your Decision vs. Expected Action</div>
+        <div class="grid-2">
+          <div>
+            <div class="label">Your Action</div>
+            <div style="font-size:14px; color:var(--text2); line-height:1.6;">${action}</div>
+          </div>
+          <div>
+            <div class="label">Expected Action</div>
+            <div style="font-size:14px; color:var(--orange); line-height:1.6;">${scenario.action}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-16" style="border-left:4px solid var(--teal);">
+        <div class="card-title" style="color:var(--teal);">📖 Lessons Learned</div>
+        <p style="color:var(--text2); line-height:1.7;">${scenario.lessons || 'No lessons recorded for this scenario. Consider adding them in the Expand Library tab.'}</p>
+      </div>
+
+      <div class="card mb-24">
+        <div class="card-title">Your Mental Simulation</div>
+        <p style="color:var(--text3); font-style:italic; line-height:1.6;">"${simulation}"</p>
+      </div>
+
+      <div class="flex gap-12">
+        <button class="btn btn-primary" onclick="App.renderScenarioList()">Run Another Scenario</button>
+        <button class="btn btn-secondary" onclick="App.goTab('journal')">View Journal</button>
+      </div>
+    `;
+  },
+
+  // ── MEMORY FORGE ──
+  renderMemory() {
+    const cards = State.get('cards', []);
+    const due = cards.filter(c => !c.mastered && c.nextReview <= today());
+    const mastered = cards.filter(c => c.mastered);
+
+    document.getElementById('mem-due-count').textContent = due.length;
+    document.getElementById('mem-mastered-count').textContent = mastered.length;
+
+    // Build session
+    this.memSession = due.slice();
+    this.memSessionIdx = 0;
+    this.cardFlipped = false;
+
+    this.renderMemoryCard();
+    this.renderMasteredList(mastered);
+  },
+
+  renderMemoryCard() {
+    const area = document.getElementById('memory-session-area');
+
+    if (!this.memSession.length) {
+      area.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">🧠</div>
+          <p>No cards due today — great work! Come back tomorrow to continue building mastery.</p>
+          <button class="btn btn-secondary btn-sm" onclick="App.openAddCardModal()">Add More Cards</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (this.memSessionIdx >= this.memSession.length) {
+      area.innerHTML = `
+        <div class="card" style="text-align:center; padding:40px;">
+          <div style="font-size:48px; margin-bottom:12px;">✅</div>
+          <div class="section-title" style="font-size:22px;">Session Complete!</div>
+          <p style="color:var(--text3); margin:12px 0 20px;">All ${this.memSession.length} cards reviewed today.</p>
+          <button class="btn btn-primary" onclick="App.renderMemory()">Review Again</button>
+        </div>
+      `;
+      return;
+    }
+
+    const card = this.memSession[this.memSessionIdx];
+    const remaining = this.memSession.length - this.memSessionIdx;
+
+    area.innerHTML = `
+      <div style="text-align:center; margin-bottom:16px; color:var(--text3); font-size:13px;">
+        Card ${this.memSessionIdx + 1} of ${this.memSession.length} — ${remaining} remaining
+      </div>
+      <div class="progress-track mb-24">
+        <div class="progress-fill" style="width:${(this.memSessionIdx / this.memSession.length) * 100}%"></div>
+      </div>
+
+      <div class="flashcard-container" onclick="App.flipCard()" id="flashcard-wrap">
+        <div class="flashcard-inner" id="flashcard-inner">
+          <div class="flashcard-front">
+            <div>
+              <div class="flashcard-question">${card.q}</div>
+              <div class="flashcard-hint" style="margin-top:16px;">Tap to reveal answer</div>
+            </div>
+          </div>
+          <div class="flashcard-back">
+            <div>
+              <div class="flashcard-answer">${card.a}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flashcard-controls" id="rating-btns" style="opacity:0; pointer-events:none; transition:opacity 0.3s;">
+        <button class="btn btn-danger" onclick="App.rateCard(0, '${card.id}')">😓 Hard</button>
+        <button class="btn btn-amber" onclick="App.rateCard(3, '${card.id}')">👍 Good</button>
+        <button class="btn btn-success" onclick="App.rateCard(5, '${card.id}')">⚡ Perfect</button>
+      </div>
+      <div class="text-center text-xs text-muted mt-16">Flip the card before rating</div>
+    `;
+
+    this.cardFlipped = false;
+  },
+
+  flipCard() {
+    const inner = document.getElementById('flashcard-inner');
+    if (!inner) return;
+    this.cardFlipped = !this.cardFlipped;
+    inner.classList.toggle('flipped', this.cardFlipped);
+    if (this.cardFlipped) {
+      const btns = document.getElementById('rating-btns');
+      if (btns) { btns.style.opacity = '1'; btns.style.pointerEvents = 'auto'; }
+    }
+  },
+
+  rateCard(quality, cardId) {
+    const cards = State.get('cards', []);
+    const idx = cards.findIndex(c => c.id === cardId);
+    if (idx === -1) return;
+    const updated = sm2(cards[idx], quality);
+    cards[idx] = { ...cards[idx], ...updated };
+    State.set('cards', cards);
+
+    this.memSessionIdx++;
+    this.cardFlipped = false;
+    this.renderMemoryCard();
+
+    // update counts
+    const mastered = cards.filter(c => c.mastered);
+    const due = cards.filter(c => !c.mastered && c.nextReview <= today());
+    document.getElementById('mem-due-count').textContent = due.length;
+    document.getElementById('mem-mastered-count').textContent = mastered.length;
+  },
+
+  renderMasteredList(mastered) {
+    const list = document.getElementById('mastered-list');
+    if (!mastered.length) {
+      list.innerHTML = '<div class="text-muted text-sm">No mastered cards yet. Keep reviewing!</div>';
+      return;
+    }
+    list.innerHTML = mastered.map(c => `
+      <div class="mastered-item">
+        <span>${c.q.slice(0, 80)}${c.q.length > 80 ? '...' : ''}</span>
+        <span class="mastered-badge">✓ MASTERED</span>
+      </div>
+    `).join('');
+  },
+
+  openAddCardModal() {
+    document.getElementById('modal-card-q').value = '';
+    document.getElementById('modal-card-a').value = '';
+    document.getElementById('addCardModal').classList.add('open');
+  },
+
+  saveCardModal() {
+    const q = document.getElementById('modal-card-q').value.trim();
+    const a = document.getElementById('modal-card-a').value.trim();
+    if (!q || !a) { this.toast('Please fill in both fields.'); return; }
+    this.addCard(q, a);
+    this.closeModal('addCardModal');
+    this.renderMemory();
+  },
+
+  addCard(q, a) {
+    const cards = State.get('cards', []);
+    cards.push({
+      id: 'c' + Date.now(),
+      q, a,
+      interval: 1,
+      easeFactor: 2.5,
+      nextReview: today(),
+      lastReview: null,
+      repetitions: 0,
+      mastered: false
+    });
+    State.set('cards', cards);
+    this.toast('Card added to Memory Forge!');
+  },
+
+  // ── JOURNAL ──
+  renderJournal() {
+    const journal = State.get('journal', []);
+    const list = document.getElementById('journal-list');
+
+    if (!journal.length) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">📓</div>
+          <p>No journal entries yet. Complete a scenario or add a manual entry.</p>
+          <button class="btn btn-secondary btn-sm" onclick="App.openJournalModal()">Add Entry</button>
+        </div>
+      `;
+      return;
+    }
+
+    list.innerHTML = [...journal].reverse().map(e => `
+      <div class="journal-entry">
+        <div class="journal-meta">
+          <span class="journal-date">📅 ${formatDate(e.date)}</span>
+          ${e.score !== undefined ? `<span class="journal-score-badge">RPD ${e.score}%</span>` : '<span class="chip">Manual Entry</span>'}
+        </div>
+        <div class="journal-title">${e.title}</div>
+        <div class="journal-text">${e.text.replace(/\n/g, '<br>')}</div>
+      </div>
+    `).join('');
+  },
+
+  openJournalModal() {
+    document.getElementById('jm-title').value = '';
+    document.getElementById('jm-text').value = '';
+    document.getElementById('journalModal').classList.add('open');
+  },
+
+  saveJournalModal() {
+    const title = document.getElementById('jm-title').value.trim();
+    const text = document.getElementById('jm-text').value.trim();
+    if (!title || !text) { this.toast('Please fill in both fields.'); return; }
+    const journal = State.get('journal', []);
+    journal.push({ id: 'j' + Date.now(), date: today(), title, text });
+    State.set('journal', journal);
+    this.closeModal('journalModal');
+    this.renderJournal();
+    this.toast('Journal entry saved!');
+  },
+
+  closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  },
+
+  // ── LIBRARY ──
+  libCues: [],
+
+  addLibCue() {
+    const input = document.getElementById('lib-cue-input');
+    const val = input.value.trim();
+    if (!val) return;
+    if (!this.libCues) this.libCues = [];
+    this.libCues.push(val);
+    input.value = '';
+    this.renderLibCueTags();
+  },
+
+  renderLibCueTags() {
+    const container = document.getElementById('lib-cue-tags');
+    if (!this.libCues) this.libCues = [];
+    container.innerHTML = this.libCues.map((c, i) => `
+      <span class="cue-tag">${c} <button onclick="App.removeLibCue(${i})">×</button></span>
+    `).join('');
+  },
+
+  removeLibCue(i) {
+    this.libCues.splice(i, 1);
+    this.renderLibCueTags();
+  },
+
+  saveScenario() {
+    const title = document.getElementById('lib-title').value.trim();
+    const desc = document.getElementById('lib-desc').value.trim();
+    const pattern = document.getElementById('lib-pattern').value.trim();
+    const action = document.getElementById('lib-action').value.trim();
+    const lessons = document.getElementById('lib-lessons').value.trim();
+    const distractorsRaw = document.getElementById('lib-distractors').value.trim();
+
+    if (!title || !desc || !pattern || !action) {
+      this.toast('Please fill in Title, Description, Pattern, and Action.'); return;
+    }
+    if (!this.libCues || !this.libCues.length) {
+      this.toast('Please add at least one cue.'); return;
+    }
+
+    const distractors = distractorsRaw ? distractorsRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const scenarios = State.get('scenarios', []);
+    scenarios.push({
+      id: 's' + Date.now(),
+      title, description: desc,
+      cues: [...this.libCues],
+      pattern, action, lessons, distractors
+    });
+    State.set('scenarios', scenarios);
+
+    // Reset form
+    ['lib-title','lib-desc','lib-pattern','lib-action','lib-lessons','lib-distractors'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    this.libCues = [];
+    this.renderLibCueTags();
+    this.renderLibraryOverview();
+    this.toast('Scenario saved and added to the simulator!');
+  },
+
+  saveCard() {
+    const q = document.getElementById('card-q').value.trim();
+    const a = document.getElementById('card-a').value.trim();
+    if (!q || !a) { this.toast('Please fill in both fields.'); return; }
+    this.addCard(q, a);
+    document.getElementById('card-q').value = '';
+    document.getElementById('card-a').value = '';
+    this.renderLibraryOverview();
+  },
+
+  renderLibraryOverview() {
+    const scenarios = State.get('scenarios', []);
+    const cards = State.get('cards', []);
+    const el = document.getElementById('library-overview');
+    if (!el) return;
+    el.innerHTML = `
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; padding:10px; background:var(--bg3); border-radius:var(--radius-sm);">
+          <span class="text-sm">RPD Scenarios</span>
+          <span style="font-family:'Bebas Neue';font-size:20px;color:var(--orange)">${scenarios.length}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:10px; background:var(--bg3); border-radius:var(--radius-sm);">
+          <span class="text-sm">Memory Cards</span>
+          <span style="font-family:'Bebas Neue';font-size:20px;color:var(--teal)">${cards.length}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:10px; background:var(--bg3); border-radius:var(--radius-sm);">
+          <span class="text-sm">Total Cues</span>
+          <span style="font-family:'Bebas Neue';font-size:20px;color:var(--amber)">${scenarios.reduce((a, s) => a + s.cues.length, 0)}</span>
+        </div>
+      </div>
+      <div class="mt-16">
+        <div class="label" style="margin-bottom:8px;">Scenario List</div>
+        ${scenarios.map(s => `
+          <div style="font-size:13px; color:var(--text2); padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between;">
+            <span>${s.title}</span>
+            <span class="chip chip-red" style="font-size:11px;">${s.cues.length} cues</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  },
+
+  // ── TOAST ──
+  toast(msg, duration = 2800) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), duration);
+  }
+};
+
+// ── Boot ──
+document.addEventListener('DOMContentLoaded', () => App.init());
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+</script>
+</body>
+</html>
